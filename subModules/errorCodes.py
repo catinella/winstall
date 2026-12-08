@@ -48,3 +48,15 @@ WIN_ERROR_GENERIC       = 0
 WIN_ERROR_MISSINGDATA   = 129
 WIN_ERROR_FILENOTFOUND  = 131
 WIN_ERROR_FORBIDDENDATA = 133
+WIN_ERROR_MISMATCHDATA  = 135
+WIN_ERROR_ILLEGALSYNTAX = 137
+
+
+class ConfigError(Exception):
+	def __init__(self, code, message="ERROR!"):
+		super().__init__(message)
+		self.code = code
+		self.message = message
+	def __str__(self):
+		return(self.message)
+        
