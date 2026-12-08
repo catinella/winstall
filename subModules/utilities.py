@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+#-------------------------------------------------------------------------------------------------------------------------------
+#                                             __        __   ___           _        _ _ 
+#                                             \ \      / /  |_ _|_ __  ___| |_ __ _| | |
+#                                              \ \ /\ / /____| || '_ \/ __| __/ _` | | |
+#                                               \ V  V /_____| || | | \__ \ || (_| | | |
+#                                                \_/\_/     |___|_| |_|___/\__\__,_|_|_|
+#                                                                                       
+#	
+# Filename: messages.py
+#
+# Author: Silvano Catinella <catinella@yahoo.com>
+#	
+# Description:
+#	This module contains generic useful functions
+#	
+#	
+#	
+#-------------------------------------------------------------------------------------------------------------------------------
+
+import os
+import platform
+import sys
+
+from errorCodes import *
+
+def checkForOS (targetOS):
+	#
+	# Description:
+	#	This function returns true only if the detected OS matches with the argument defined one. The function will consider
+	#	the following data sources:
+	#		1) platform.system()
+	#		2) sys.platform
+	#		3) os.name
+	#
+	#	The following table show you the tipical allowed values:
+	#
+	#	+-----------+---------+---------------+-------------------+
+	#	|    OS     | os.name | sys.platform  | platform.system() |
+	#	+-----------+---------+---------------+-------------------+
+	#	|   Linux   |  posix  |     linux     | Linux             |
+	#	|  Windows  |   nt    |     win32     | Windows           |
+	#	|   macOS   |  posix  |    darwin     | Darwin            |
+	#	|  FreeBSD  |  posix  | freebsd14(*)  | FreeBSD           |
+	#	|  OpenBSD  |  posix  |  openbsd7(*)  | OpenBSD           |
+	#	|  NetBSD   |  posix  |  netbsd10(*)  | NetBSD            |
+	#	| DragonFly |  posix  | dragonfly6(*) | DragonFly         |
+	#	|  Solaris  |  posix  |    sunos5     | SunOS             |
+	#	|  illumos  |  posix  |    sunos5     | SunOS             |
+	#	|  IBM AIX  |  posix  |      aix      | AIX               |
+	#	|   HP-UX   |  posix  |  hp-ux11(*)   | HP-UX             |
+	#	|   Cygwin  |  posix  |    cygwin     | CYGWIN_NT-...     |
+	#	+-----------+---------+---------------+-------------------+
+	#
+	out = False
+	
+	if (
+		platform.system() == targetOS or
+		sys.platform      == targetOS or
+		os.name           == targetOS 
+	):
+		out = True
+
+	return out
+
