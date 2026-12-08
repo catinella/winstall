@@ -17,116 +17,141 @@
 #	
 #-------------------------------------------------------------------------------------------------------------------------------
 
-from .errorCodes import *
+import yaml
+import argparse
 
-class ConfigError(Exception):
-	def __init__(self, code, message):
-		super().__init__(message)
-		self.code = code
-        
-def _checkForForbiddenData (yfile, forbKeys):
+from utilities  import checkForOS
+from errorCodes import *
+
+def _loadFromFile (yamlfile, allowedKeys):
 	#
 	# Description:
-	#	This function checks for the forbidden-keys in the YAML file. If at least one keyword is found then the procedure
-	#	ends with the proper error code
 	#
 	# Exceptions:
 	#	WIN_ERROR_FILENOTFOUND
-	#	WIN_ERROR_FORBIDDENDATA
+	#	WIN_ERROR_MISSINGDATA
 	#
 	ec = ConfigError(WIN_SUCCESS)
-	
+	out = {}
+
 	try:
-		fh = open(yfile, 'r')
+		fh = open(yamlfile, 'r')
 		config = yaml.safe_load(fh)
 		fh.close()
 
 	except FileNotFoundError:
 		# ERROR!
-		ec.message = f"{yfile} configuration file not found"
+		ec.message = f"{yamlfile} configuration file not found"
 		ec.code    = WIN_ERROR_FILENOTFOUND
+		raise ec
 
 	if (is_anError(ec.code) == False and config != None):
-		for item in forbKeys:
-			if (item in config):
+		for item in config:
+			if (item in allowedKeys):
+				if (isinstance(config[item], list)):
+					flag = False
+					for osDepVal in config[item]:
+						if ("os-id" in osDepVal):
+							if (not "value" in osDepVal):
+								# ERROR!
+								ec.code = WIN_ERROR_MISSINGDATA
+								ec.message = "\"value\" keyword missing"
+								raise ec
+							else:
+								if (checkForOS(osDepVal["os-id"])):
+									out[item] = osDepVal["value"]
+									flag = True
+									break
+					if (flag == False):
+						# ERROR!
+						ec.code = WIN_ERROR_MISMATCHDATA
+						ec.message = "There is not a valid value for the current OS"
+						raise ec
+				else:			
+					out[item] = config[item]
+			else:
+				ec.code = WIN_ERROR_FORBIDDENDATA
 				ec.message = f"You cannot define \"{item}\" keyword in the configuration file"
-				ec.code    = WIN_ERROR_FORBIDDENDATA
-				break
+				raise ec
 	
-	return(ec.code)
+	return(out)
 
 
-def parseConfig(confile, forbiddenInCF):
+def parseConfig(confile, allowedCF):
 	#
 	# Description:
 	#
 	#
 	ec = ConfigError(WIN_SUCCESS)
-	parser = configargparse.ArgParser(default_config_files=[confile])
+	
+	allowedKeys = ("prefix", "prjName", "preInstScript", "postInstScript", "depsList", "version")
 
-	if (is_anError(_checkForForbiddenData(confile, forbiddenInCF))):
-		# ERROR!
-		iec.message = "Missing file's arguments"
-		ec.code = WIN_ERROR_MISSINGDATA
+	parser = argparse.ArgumentParser()
 
-	else:
-		parser.add_argument(
-			"--cmd", 
-			required           = True, 
-			choices            = ["install", "uninstall", "build", "clean", "pkg"]
-		)
-		parser.add_argument(
-			"--verbose", 
-			action             = "store_true",
-			default            = False,
-			help               = "Enable verbose output"
-		)
-		parser.add_argument(
-			"--prefix",
-			default            = "/usr/local",
-			help               = "Installation prefix"
-		)
-		parser.add_argument(
-			"--tmpFolder",
-			default            = "/tmp/winstall",
-			help               = "Temporary folder"
-		)
-		parser.add_argument(
-			"--dataLogFolder",
-			default            = "/var/local/winstall",
-			help               = "System folder for installed logs"
-		)
-		parser.add_argument(
-			"--prjName",
-			default            = "",
-			help               = "Project name"
-		)
-		parser.add_argument(
-			"--version",
-			default            = "unknown",
-			help               = 'Project version (n.n.n) or "auto"'
-		)
-		parser.add_argument(
-			"--preInstScript",
-			default            = "",
-			help               = 'Pre files installation script'
-		)
-		parser.add_argument(
-			"--postInstScript",
-			default            = "",
-			help               = 'Post files installation script'
-		)
+	parser.add_argument(
+		"--cmd", 
+		required           = True, 
+		choices            = ["install", "uninstall", "build", "clean", "pkg"]
+	)
+	parser.add_argument(
+		"--verbose", 
+		action             = "store_true",
+		default            = False,
+		help               = "Enable verbose output"
+	)
+	parser.add_argument(
+		"--prefix",
+		default            = "/usr/local",
+		help               = "Installation prefix"
+	)
+	parser.add_argument(
+		"--tmpFolder",
+		default            = "/tmp/winstall",
+		help               = "Temporary folder"
+	)
+	parser.add_argument(
+		"--dataLogFolder",
+		default            = "/var/local/winstall",
+		help               = "System folder for installed logs"
+	)
+	parser.add_argument(
+		"--prjName",
+		default            = "",
+		help               = "Project name"
+	)
+	parser.add_argument(
+		"--version",
+		default            = "unknown",
+		help               = 'Project version (n.n.n) or "auto"'
+	)
+	parser.add_argument(
+		"--preInstScript",
+		default            = "",
+		help               = 'Pre files installation script'
+	)
+	parser.add_argument(
+		"--postInstScript",
+		default            = "",
+		help               = 'Post files installation script'
+	)
 
-		parser.add_argument(
-			"--depsList",
-			default            = "",
-			help               = "List of dependences"
-		)
+	parser.add_argument(
+		"--depsList",
+		default            = "",
+		help               = "List of dependences"
+	)
 
+	# YAML configuration file loading...
+	fileConfig = _loadFromFile(confile, allowedKeys)
 
-		confDB = parser.parse_args()
+	# Default values overwritting...
+	parser.set_defaults(**fileConfig)
 
-		if ()is_aSuccess(ec.code) == false):
-			raise(ec)
-		else:	
-			return(confDB)
+	confDB = parser.parse_args()
+
+	if (is_aSuccess(ec.code) == False):
+		ec.code = WIN_ERROR_ILLEGALSYNTAX
+		ec.message = "Illegal argument"
+		raise(ec)
+	else:	
+		return(confDB)
