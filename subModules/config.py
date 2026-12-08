@@ -124,9 +124,9 @@ def parseConfig(confile, forbiddenInCF):
 		)
 
 
-		args = parser.parse_args()
+		confDB = parser.parse_args()
 
 		if ()is_aSuccess(ec.code) == false):
 			raise(ec)
 		else:	
-			return(args)
+			return(confDB)
