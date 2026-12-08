@@ -58,8 +58,8 @@ arguments overwrite the data originally defined in the configuration file. The c
 
 - **prjName**:        Name of the software. It is used for the filename used to remove the installed files and for the software
                       package filename
-- **preInstScript**:  Pre-installation step script. The script to execute before the file installation. If it fails then no files
-                      will be installed
+- **preInstScript**:  Pre-installation step script. The script to execute before the file installation. If it fails then no
+                      files will be installed
 - **postInstScript**: Post-installation step script. This script is executed after the file copying step. If it fails then
                       a warning message will be shown on the terminal
 - **prefix**:         Installed files path prefix. Every installed file will be stored in a sub-folder of this defined prefix
@@ -67,9 +67,18 @@ arguments overwrite the data originally defined in the configuration file. The c
 - **dataLogFolder**:  This is the folder where the process will store all information to remove every software installed by
                       winstall
 - **tmpFolder**:      A temporary folder used by the winstall process to store the collected files
-- **version**:        Project software version. If you set it to "auto" then the version will be calculated using GIT and the tags
-                      you have created
+- **version**:        Project software version. If you set it to "auto" then the version will be calculated using GIT and the
+                      tags you have created
 - **depsList**:       List of the dependence so-files to check or "auto" keyword to retrive the list automatically
+
+Because the configuration file uses the YAML syntax, you can define more values where the right one will be selected considering
+the specified opertating system ID (Linux, SunOS, Windows... posix, nt...). E.g.
+
+	target:    
+	  - value: <value 1>
+	    os-id: {linux|solaris|...|win32} | {posix|nt}
+	  - value: <value 2>
+	    os-id: {linux|solaris|...|win32} | {posix|nt}
 
 #### 2.1.1 Configuration file vs winstall file's arguments
 Every keywod defined in the winstall main configuration file can be overwritten by the winstall file's arguments. It allows you
@@ -86,9 +95,9 @@ in every folder where the files are stored. Every winstall-configuration file ha
 	  clean:     <commands sequence to remove the created files>
 	  source:    <file-to-install>
 	  target:    
-	    - path:  <target-path>                             # eg. /bin
+	    - value: <target-path>                             # eg. /bin
 	      os-id: {linux|solaris|...|win32} | {posix|nt}    # eg. posix
-	    - path:  <target-path>                             # eg. C:/Program Files
+	    - value: <target-path>                             # eg. C:/Program Files
 	      os-id: {linux|solaris|...|win32} | {posix|nt}    # eg. nt
 	    ...
 	  [custCopy: <module-name>]
