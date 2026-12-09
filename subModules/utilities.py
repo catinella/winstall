@@ -63,3 +63,65 @@ def checkForOS (targetOS):
 
 	return out
 
+
+def getRigthValue (yData):
+	#
+	# Description:
+	#	This function accepts a OS-ID string and a YAML definition on a OS-dependent value. The definition must respect the following syntax
+	#	First case (scalar value):
+	#		getRigthValue() --> yData
+	#	Second case (list value):
+	#		- os-id: <id1>
+	#		  value: <value1>
+	#		- os-id: <id2>
+	#		  value: <value2>
+	#		...
+	#
+	# Exceptions:
+	#	WIN_ERROR_MISSINGDATA     One required field has not been defined
+	#	WIN_WARNING_MISSINGDATA   No valid value for the argument defined OS
+	#	WIN_ERROR_ILLEGALSYNTAX   The value cannot be a dictionary
+	#	
+	out = ""
+	flag = True
+	ec = ConfigError(WIN_SUCCESS)
+	
+	if (isinstance(yData, list)):
+		#
+		# List
+		#
+		flag = False
+		for osDepVal in yData:
+			if ("os-id" in osDepVal):
+				if (not "value" in osDepVal):
+					# ERROR!
+					ec.code = WIN_ERROR_MISSINGDATA
+					ec.message = "\"value\" keyword missing"
+					raise ec
+				else:
+					if (checkForOS(osDepVal["os-id"])):
+						out = osDepVal["value"]
+						flag = True
+						break
+
+		if (flag == False):
+			# WARNING!
+			ec.code = WIN_WARNING_MISSINGDATA
+			ec.message = "No valid value for the current OS"
+			raise ec
+	
+	elif (isinstance(yData, dict)):
+		#
+		# Dictionary
+		#
+		ec.code = WIN_ERROR_ILLEGALSYNTAX
+		ec.message = "Value cannot be a dictionary"
+		raise ec
+
+	else:
+		#
+		# Scalar
+		#
+		out = yData
+	
+	return out
