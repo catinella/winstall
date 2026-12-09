@@ -21,6 +21,26 @@ WIN_LAST_SUCCESS = 31
 WIN_LAST_WARNING = 127
 WIN_LAST_ERROR   = 255
 
+#
+# ERROR CODES
+#
+
+WIN_SUCCESS             = 1
+
+WIN_WARNING_GENERIC     = 32
+WIN_WARNING_MISSINGDATA = 34
+
+WIN_ERROR_GENERIC       = 0
+WIN_ERROR_MISSINGDATA   = 129
+WIN_ERROR_FILENOTFOUND  = 131
+WIN_ERROR_FORBIDDENDATA = 133
+WIN_ERROR_MISMATCHDATA  = 135
+WIN_ERROR_ILLEGALSYNTAX = 137
+
+
+#-------------------------------------------------------------------------------------------------------------------------------
+#                                                  F U N C T I O N S
+#-------------------------------------------------------------------------------------------------------------------------------
 def is_anError (errcode):
 	out = False
 	if ((errcode > WIN_LAST_WARNING and errcode <= WIN_LAST_ERROR) or errcode == 0):
@@ -39,18 +59,9 @@ def is_aSuccess (errcode):
 		out = True
 	return(out)
 
-
-WIN_SUCCESS             = 1
-
-WIN_WARNING_GENERIC     = 32
-
-WIN_ERROR_GENERIC       = 0
-WIN_ERROR_MISSINGDATA   = 129
-WIN_ERROR_FILENOTFOUND  = 131
-WIN_ERROR_FORBIDDENDATA = 133
-WIN_ERROR_MISMATCHDATA  = 135
-WIN_ERROR_ILLEGALSYNTAX = 137
-
+#-------------------------------------------------------------------------------------------------------------------------------
+#                                                   C L A S S E S
+#-------------------------------------------------------------------------------------------------------------------------------
 
 class ConfigError(Exception):
 	def __init__(self, code, message="ERROR!"):
