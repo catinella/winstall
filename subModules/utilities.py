@@ -92,7 +92,7 @@ def getRigthValue (yData):
 		#
 		flag = False
 		for osDepVal in yData:
-			if ("os-id" in osDepVal):
+			if (isinstance(osDepVal, dict) and "os-id" in osDepVal):
 				if (not "value" in osDepVal):
 					# ERROR!
 					ec.code = WIN_ERROR_MISSINGDATA
