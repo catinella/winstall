@@ -20,7 +20,7 @@
 import yaml
 import argparse
 
-from utilities  import checkForOS
+from utilities  import getRigthValue
 from errorCodes import *
 
 def _loadFromFile (yamlfile, allowedKeys):
@@ -28,8 +28,7 @@ def _loadFromFile (yamlfile, allowedKeys):
 	# Description:
 	#
 	# Exceptions:
-	#	WIN_ERROR_FILENOTFOUND
-	#	WIN_ERROR_MISSINGDATA
+	#	(look for getRigthValue() exceptions)
 	#
 	ec = ConfigError(WIN_SUCCESS)
 	out = {}
@@ -47,37 +46,18 @@ def _loadFromFile (yamlfile, allowedKeys):
 
 	if (is_anError(ec.code) == False and config != None):
 		for item in config:
-			if (item in allowedKeys):
-				if (isinstance(config[item], list)):
-					flag = False
-					for osDepVal in config[item]:
-						if ("os-id" in osDepVal):
-							if (not "value" in osDepVal):
-								# ERROR!
-								ec.code = WIN_ERROR_MISSINGDATA
-								ec.message = "\"value\" keyword missing"
-								raise ec
-							else:
-								if (checkForOS(osDepVal["os-id"])):
-									out[item] = osDepVal["value"]
-									flag = True
-									break
-					if (flag == False):
-						# ERROR!
-						ec.code = WIN_ERROR_MISMATCHDATA
-						ec.message = "There is not a valid value for the current OS"
-						raise ec
-				else:			
-					out[item] = config[item]
-			else:
-				ec.code = WIN_ERROR_FORBIDDENDATA
-				ec.message = f"You cannot define \"{item}\" keyword in the configuration file"
-				raise ec
-	
+			if item in allowedKeys:
+				try:
+					out[item] = getRigthValue(config[item])
+
+				except ConfigError as ec:
+					if (is_anError(ec.code)):
+						raise 
+
 	return(out)
 
 
-def parseConfig(confile, allowedCF):
+def parseConfig(confile):
 	#
 	# Description:
 	#
@@ -147,11 +127,5 @@ def parseConfig(confile, allowedCF):
 	# Default values overwritting...
 	parser.set_defaults(**fileConfig)
 
-	confDB = parser.parse_args()
+	return parser.parse_args()
 
-	if (is_aSuccess(ec.code) == False):
-		ec.code = WIN_ERROR_ILLEGALSYNTAX
-		ec.message = "Illegal argument"
-		raise(ec)
-	else:	
-		return(confDB)
