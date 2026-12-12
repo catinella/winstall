@@ -25,17 +25,21 @@ WIN_LAST_ERROR   = 255
 # ERROR CODES
 #
 
-WIN_SUCCESS             = 1
+WIN_SUCCESS              = 1
 
-WIN_WARNING_GENERIC     = 32
-WIN_WARNING_MISSINGDATA = 34
+WIN_WARNING_GENERIC      = 32
+WIN_WARNING_MISSINGDATA  = 34
+WIN_WARNING_FILENOTFOUND = 36
+WIN_WARNING_NOTHINGTODO  = 38
 
-WIN_ERROR_GENERIC       = 0
-WIN_ERROR_MISSINGDATA   = 129
-WIN_ERROR_FILENOTFOUND  = 131
-WIN_ERROR_FORBIDDENDATA = 133
-WIN_ERROR_MISMATCHDATA  = 135
-WIN_ERROR_ILLEGALSYNTAX = 137
+WIN_ERROR_GENERIC        = 0
+WIN_ERROR_MISSINGDATA    = 129
+WIN_ERROR_FILENOTFOUND   = 131
+WIN_ERROR_FORBIDDENDATA  = 133
+WIN_ERROR_MISMATCHDATA   = 135
+WIN_ERROR_ILLEGALSYNTAX  = 137
+WIN_ERROR_ILLEGALDATA    = 139
+WIN_ERROR_IOOPERFAILED   = 141
 
 
 #-------------------------------------------------------------------------------------------------------------------------------
@@ -64,7 +68,7 @@ def is_aSuccess (errcode):
 #-------------------------------------------------------------------------------------------------------------------------------
 
 class ConfigError(Exception):
-	def __init__(self, code, message="ERROR!"):
+	def __init__(self, code, message="!!"):
 		super().__init__(message)
 		self.code = code
 		self.message = message
