@@ -23,7 +23,7 @@ import argparse
 from utilities  import getRigthValue
 from errorCodes import *
 
-def _loadFromFile (yamlfile, allowedKeys):
+def _loadFromFile (yamlfile, allowedKeysInFile):
 	#
 	# Description:
 	#
@@ -46,7 +46,7 @@ def _loadFromFile (yamlfile, allowedKeys):
 
 	if (is_anError(ec.code) == False and config != None):
 		for item in config:
-			if item in allowedKeys:
+			if item in allowedKeysInFile:
 				try:
 					out[item] = getRigthValue(config[item])
 
@@ -57,15 +57,15 @@ def _loadFromFile (yamlfile, allowedKeys):
 	return(out)
 
 
-def parseConfig(confile):
+def parseConfig(confile, allowedKeysInFile):
 	#
 	# Description:
 	#
+	# Exceptions:
+	#	(look for getRigthValue() exceptions)
 	#
 	ec = ConfigError(WIN_SUCCESS)
 	
-	allowedKeys = ("prefix", "prjName", "preInstScript", "postInstScript", "depsList", "version")
-
 	parser = argparse.ArgumentParser()
 
 	parser.add_argument(
@@ -121,11 +121,24 @@ def parseConfig(confile):
 		help               = "List of dependences"
 	)
 
+	#
 	# YAML configuration file loading...
-	fileConfig = _loadFromFile(confile, allowedKeys)
+	#
+	try:
+		fileConfig = _loadFromFile(confile, allowedKeysInFile)
+	
+	except ConfigError as ec:
+		if (is_anError(ec.code)):
+			raise 
 
+	#
 	# Default values overwritting...
-	parser.set_defaults(**fileConfig)
+	#
+	try:
+		parser.set_defaults(**fileConfig)
+	
+	except TypeError as e:
+		raise
 
 	return parser.parse_args()
 
