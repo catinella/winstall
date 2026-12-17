@@ -35,14 +35,14 @@
 import os
 import sys
 import yaml
-import configargparse
+import subprocess
 
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "subModules"))
 
 from subModules.messages      import *
 from subModules.utilities     import checkForOS
-
+from subModules.config        import parseConfig, getDefConfValue
 
 FOLDER_CONF_YAML = "winstall_appFolder.yaml"
 MAIN_CONF_YAML   = "winstall_conf.yaml"
@@ -82,14 +82,14 @@ def checkAndCreateDir (folders, verbose, createFlag = True):
 	#	WIN_ERROR_FILENOTFOUND
 	#	
 	ec = ConfigError(WIN_SUCCESS)
-	path.mkdir(parents=True, exist_ok=True)
 	
 	for item in folders:
 		path = Path(item)
 		if (not path.is_dir()):
 			if (createFlag):
+				folder = Path(item)
 				try:
-					os.mkdir(item)
+					folder.mkdir(parents=True, exist_ok=True)
 					if (verbose == True):
 						print(f"\"{item}\" folder has been created")
 	
@@ -113,31 +113,47 @@ def checkAndCreateDir (folders, verbose, createFlag = True):
 	return(ec)
 
 
-def getDefConfValue (defDiz):
+def doit (envVarsDB, makeRule):
 	#
 	# Description:
-	#	Some default values depend by the current operatin system (or its family). In those cases you can use this function
-	#	top retrive the correct value
+	#	This function sets the argument defined environment-variables, then calls make tool with the defined rule
+	#	
+	# Arguments:
+	#	envVarsDB=<dictionary>
+	#	makeRule=<string>
 	#
 	# Exceptions:
-	#	WIN_ERROR_MISSINGDATA
+	#	WIN_ERROR_SYSTEMRESFULL
+	#	WIN_ERROR_FILENOTFOUND
+	#	WIN_ERROR_PERMDENIED
+	#	WIN_ERROR_IOOPERFAILED
 	#
-	found = False
-	ec = ConfigError(WIN_SUCCESS)
-	confVal = ""
+	myEV = os.environ.copy()
+	ec   = ConfigError(WIN_SUCCESS)
 	
-	for key in defDiz:
-		if (checkForOS(key)):
-			confVal = defDiz[key]
-			found = True
-			break
+	for key in envVarsDB:
+		myEV[key] = (envVarsDB[key]).upper
 	
-	if (not found):
-		ec.message = "I cannot find a valid default value"
-		ec.code    = WIN_ERROR_MISSINGDATA
-		raise ec
+	try:
+		subprocess.run(makeRule.split(), env=myEV, check=True)
 	
-	return(confVal)
+	except subprocess.CalledProcessError as e:
+		ec.message = f"Command failed (exit status={e.returncode})"
+		ec.code    = WIN_ERROR_SYSTEMRESFULL
+		
+	except FileNotFoundError:
+		ec.message = "Command not found"
+		ec.code    = WIN_ERROR_FILENOTFOUND
+
+	except PermissionError:
+		ec.message = "Permission denied"
+		ec.code    = WIN_ERROR_PERMDENIED
+
+	except OSError as e:
+		ec.message = f"Execution failed (errno={e.errno}): {e.strerror}"
+		ec.code    = WIN_ERROR_IOOPERFAILED
+	
+	return ec
 	
 #-------------------------------------------------------------------------------------------------------------------------------
 #                                                      M A I N 
@@ -210,10 +226,10 @@ PREFIX = confDB["prefix"]
 #
 # Initialization
 #
-if (confDB["verbose"] == True):
-	printTitle("Checking for the required directories", WIN_SUCCESS)
-	
 if (confDB["cmd"] == "install"):
+	if (confDB["verbose"] == True):
+		printTitle("Checking for the required directories", 2)
+	
 	ec = ConfigError(WIN_SUCCESS)
 	
 	try:	
@@ -224,24 +240,22 @@ if (confDB["cmd"] == "install"):
 
 elif (confDB["cmd"] == "pkg"):
 	ec = ConfigError(WIN_SUCCESS)
-	try:
-		checkAndCreateDir({confDB["prefix"], confDB["tmpFolder"], confDB["dataLogFolder"]}, confDB["verbose"])
-	
-	except ConfigError as ec:
-		sysMessage(ec.message, ec.code, True)
-	
 	tprefix = Path(confDB["prefix"])
 	PREFIX = Path(confDB["tmpFolder"], tprefix.relative_to(tprefix.anchor))
+
+	if (confDB["verbose"] == True):
+		printTitle("Checking for the required directories", 2)
+	
 	try:
-		checkAndCreateDir({PREFIX}, confDB["verbose"])
+		checkAndCreateDir({confDB["tmpFolder"], PREFIX}, confDB["verbose"])
 	
 	except ConfigError as ec:
 		sysMessage(ec.message, ec.code, True)
-
+	
 elif (confDB["cmd"] == "uninstall"):
 	ec = ConfigError(WIN_SUCCESS)
 	try:
-		checkAndCreateDir({confDB["dataLogFolder"]}, confDB["verbose"])
+		checkAndCreateDir({confDB["dataLogFolder"]}, confDB["verbose"], False)
 		
 	except ConfigError as ec:
 		sysMessage(ec.message, ec.code, True)
@@ -345,7 +359,7 @@ else:
 		try:
 			os.chdir(file.parent)
 			if (confDB["verbose"]):
-				printTitle(f"Entering in the \"{file.parent}\" folder", WIN_SUCCESS)
+				sysMessage(f"Entering in the \"{file.parent}\" folder", WIN_SUCCESS)
 
 		except OSError as e:
 			sysMessage(f"I cannot change directory (errno={e.errno}): {e.strerror}", WIN_ERROR_IOOPERFAILED)
@@ -395,7 +409,7 @@ else:
 			#		
 			if (confDB["cmd"] == "build"):
 				if ("build" in fileSection):
-					envVars["VERSION"] = VERSION
+					envVars["VERSION"] = confDB["version"]
 					doit(envVars, fileSection["build"])
 				elif (confDB["verbose"]):
 					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
