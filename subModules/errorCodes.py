@@ -39,7 +39,10 @@ WIN_ERROR_FORBIDDENDATA  = 133
 WIN_ERROR_MISMATCHDATA   = 135
 WIN_ERROR_ILLEGALSYNTAX  = 137
 WIN_ERROR_ILLEGALDATA    = 139
-WIN_ERROR_IOOPERFAILED   = 141
+WIN_ERROR_ILLEGALREQUEST = 141
+WIN_ERROR_IOOPERFAILED   = 143
+WIN_ERROR_SYSTEMRESFULL  = 145
+WIN_ERROR_PERMDENIED     = 147
 
 
 #-------------------------------------------------------------------------------------------------------------------------------
