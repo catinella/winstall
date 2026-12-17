@@ -50,7 +50,7 @@ def sysMessage (message, errorCode, exitFlag = True):
 		colorCode = _ttyEffect_cyan
 		symbol = "INFO"
 	
-	print(f"[\033[{colorCode}m{symbol}{_ttyEffect_reset} {message}", file=sys.stderr)
+	print(f"\n[\033[{colorCode}m{symbol}{_ttyEffect_reset}] {message}", file=sys.stderr)
 	if (exitFlag and errorCode > 127):
 		sys.exit(errorCode)
 		
@@ -74,14 +74,16 @@ def printTitle (string, level):
 	cols = shutil.get_terminal_size().columns
 	match level:
 		case 0:
+			print("")
 			print(string)
 
 		case 1:
 			string = string.upper();
 			string = _ttyEffect_bold + string + _ttyEffect_reset
+			print("")
 			printLine()
 			print(string.center(cols))
 			printLine()
 
 		case 2:
-			print(f"[{_ttyEffect_bold}*{_ttyEffect_reset}] {string}")
+			print(f"\n[{_ttyEffect_bold}*{_ttyEffect_reset}] {string}")
