@@ -44,6 +44,11 @@ def _loadFromFile (yamlfile, allowedKeysInFile):
 		ec.code    = WIN_ERROR_FILENOTFOUND
 		raise ec
 
+	except yaml.YAMLError as e:
+		ec.message = f"Invalid YAML syntax in {yamlfile}: {e}"
+		ec.code    = WIN_ERROR_ILLEGALSYNTAX
+		raise ec
+    
 	if (is_anError(ec.code) == False and config != None):
 		for item in config:
 			if item in allowedKeysInFile:
@@ -55,6 +60,42 @@ def _loadFromFile (yamlfile, allowedKeysInFile):
 						raise 
 
 	return(out)
+
+#-------------------------------------------------------------------------------------------------------------------------------
+#                                            P U B L I C   F U N C T I O N S
+#-------------------------------------------------------------------------------------------------------------------------------
+
+def getDefConfValue (defDiz):
+	#
+	# Description:
+	#	Some default values depend by the current operatin system (or its family). In those cases you can use this function
+	#	top retrive the correct value. The default value MUST be a dictionary ans it must respect the following syntax:
+	#
+	#	DEF_<label> = {
+	#		"<os-id-1>":    "<value-1>,
+	#		"<os-id-2>":    "<value-2>,
+	#		"<os-id-3>":    "<value-3>,
+	#		......
+	#	}
+	# Exceptions:
+	#	WIN_ERROR_MISSINGDATA
+	#
+	found = False
+	ec = ConfigError(WIN_SUCCESS)
+	confVal = ""
+	
+	for key in defDiz:
+		if (checkForOS(key)):
+			confVal = defDiz[key]
+			found = True
+			break
+	
+	if (not found):
+		ec.message = "I cannot find a valid default value"
+		ec.code    = WIN_ERROR_MISSINGDATA
+		raise ec
+	
+	return(confVal)
 
 
 def parseConfig(confile, allowedKeysInFile):
@@ -140,5 +181,5 @@ def parseConfig(confile, allowedKeysInFile):
 	except TypeError as e:
 		raise
 
-	return parser.parse_args()
+	return vars(parser.parse_args()).copy()
 
