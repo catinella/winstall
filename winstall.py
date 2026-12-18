@@ -131,9 +131,23 @@ def doit (envVarsDB, makeRule):
 	myEV = os.environ.copy()
 	ec   = ConfigError(WIN_SUCCESS)
 	
+	if (_DEBUG):
+		print("\nEnvironment variables:")
 	for key in envVarsDB:
-		myEV[key] = (envVarsDB[key]).upper
-	
+		if (isinstance(envVarsDB[key], bool)):
+			if (envVarsDB[key]):
+				myEV[key.upper()] = "1"
+			else:
+				myEV[key.upper()] = "0"
+		else:
+			myEV[key.upper()] = envVarsDB[key]
+
+		if (_DEBUG):
+			print(f"+ {key.upper()} = {myEV[key.upper()]}")
+
+	if (_DEBUG):
+		print("")
+
 	try:
 		subprocess.run(makeRule.split(), env=myEV, check=True)
 	
@@ -176,7 +190,7 @@ except ConfigError as ec:
 
 	
 # Main title
-printTitle("WINSTALL", 1)
+printTitle("WINSTALL", 0)
 
 
 #
@@ -397,32 +411,26 @@ else:
 		except OSError as e:
 			sysMessage(f"Text to YAML interpretation failed (errno={e.errno}): {e.strerror}", WIN_ERROR_IOOPERFAILED)
 				
-		envVars = {}
-			
 		for fileSection in appConf:
 			# Message is an otional field
 			if ("message" in fileSection):
 				printTitle(fileSection["message"], 2)
 			
 			#
-			# Application's source code building
+			# Application's source code building/cleaning
 			#		
-			if (confDB["cmd"] == "build"):
-				if ("build" in fileSection):
-					envVars["VERSION"] = confDB["version"]
-					doit(envVars, fileSection["build"])
+			if (confDB["cmd"] == "build" or confDB["cmd"] == "clean" or confDB["cmd"] == "install" or confDB["cmd"] == "pkg"):
+				if (confDB["cmd"] == "clean"):
+					cmd = "clean"
+				else:
+					cmd = "build"
+
+				if (cmd in fileSection):
+					doit(confDB, fileSection[cmd])
+
 				elif (confDB["verbose"]):
 					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
 						
-			#
-			# Application's building produced files cleaning
-			#		
-			if (confDB["cmd"] == "clean"):
-				if ("clean" in fileSection):
-					doit(envVars, fileSection["clean"])
-				elif (confDB["verbose"]):
-					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
-			
 			if (confDB["cmd"] == "install" or confDB["cmd"] == "pkg"):
 						
 				if ("target" in fileSection and "source" in fileSection):
