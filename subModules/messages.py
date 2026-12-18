@@ -19,6 +19,7 @@
 import shutil
 import sys
 
+from pyfiglet import Figlet
 from errorCodes import *
 
 _ttyEffect_bold    = '\033[1m'
@@ -74,8 +75,10 @@ def printTitle (string, level):
 	cols = shutil.get_terminal_size().columns
 	match level:
 		case 0:
-			print("")
-			print(string)
+			fig = Figlet(font="standard", width=cols, justify="center")
+			printLine()
+			print(fig.renderText(string))
+			printLine()
 
 		case 1:
 			string = string.upper();
