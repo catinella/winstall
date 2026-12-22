@@ -42,7 +42,18 @@ store it (as submodule for example) inside your project, and execute winstall.sh
 		[--prjName=<string>]           \
 		[--version={auto|<n>.<n>.<n>}]
 
-### 2.1 How to write the main configuration file
+### 2.1 winstall software requirements
+This major version of the software uses Python 3. For this reason before executing winstall, the target system must have the
+following packages installed:
+- python3
+- libpython3-stdlib
+- python3-yaml
+- python3-configargparse
+
+**[ ! ]** The previous items are Debian package names. If you are using a different OS you will probably have to read further
+          information in Package Installer for Python [(PIP) documentation](https://pip.pypa.io/en/stable)
+
+### 2.2 How to write the main configuration file
 As you can see in the previous section, you can drive the file installation (or the package creation) using the python application's
 arguments. But you can also use the winstall's configuration file (**winstall_conf.yaml**). Anyway, remember that the command-line
 arguments overwrite the data originally defined in the configuration file. The configuration file must respect the following syntax:
@@ -80,12 +91,12 @@ the specified opertating system ID (Linux, SunOS, Windows... posix, nt...). E.g.
 	  - value: <value 2>
 	    os-id: {linux|solaris|...|win32} | {posix|nt}
 
-#### 2.1.1 Configuration file vs winstall file's arguments
+#### 2.2.1 Configuration file vs winstall file's arguments
 Every keywod defined in the winstall main configuration file can be overwritten by the winstall file's arguments. It allows you
 to test some behaviour or to customize just that software installation, easily. Insted, not all file's arguments can be defined
 in the configuration file (e.g. "--verbose", or "--cmd"...) for evident reasons.
 
-### 2.2 How to write a sub-folder's configuration file
+### 2.3 How to write a sub-folder's configuration file
 If you are installing your own software, or creating a software package, then the first step is collecting the files you want
 install on the target system. In order to complete this task using the W-install tool, you have to create one configuration file
 in every folder where the files are stored. Every winstall-configuration file has one or many YAML items like the following one:
@@ -140,7 +151,7 @@ It configures the installed file(s)'s owner
 
 This action will be performed only if the target OS is a MS Winows one. The module udate/add a register keyword
 
-### 2.3 How to install a software
+### 2.4 How to install a software
 In order to be multi-plaform, this version of winstall uses Python-3.x. For this reason the language's virtual-machine and the
 following libraries must be already installed in the target system.
 
@@ -165,7 +176,7 @@ The process will perform the following steps:
 4) The process will store a file with the list of all installed files, in the folder defined by **DATALOGFOLDER** config-key.
    The name of this file will be equal to the (**PRJNAME**) defined project-name 
 
-### 2.4 How to remove a software
+### 2.5 How to remove a software
 Using winstall you can install and remove all software you need keeping the target system clean and safe. To achieve this result
 you need to remove the software using the following syntax:
 
@@ -179,7 +190,7 @@ The process will perform the following steps:
 2) The log-file will be loaded, and the process will remove all the listed files.
 3) The log-file will be removed
 
-### 2.5 What is and how to create a self-installer package
+### 2.6 What is and how to create a self-installer package
 
 ## 3.0 Tests
 If you need to see a real-life using test, please consider the following projects of mine:
