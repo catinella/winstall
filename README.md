@@ -56,16 +56,20 @@ following packages installed:
 ### 2.2 How to write the main configuration file
 As you can see in the previous section, you can drive the file installation (or the package creation) using the python application's
 arguments. But you can also use the winstall's configuration file (**winstall_conf.yaml**). Anyway, remember that the command-line
-arguments overwrite the data originally defined in the configuration file. The configuration file must respect the following syntax:
+arguments overwrite the data originally defined in the configuration file. The configuration file must respect the following syntax.
 
-	prjName:        <string>
-	preInstScript:  <exec-file>
-	postInstScript: <exec-file>
-	prefix:         <folder>
-	dataLogFolder:  <folder>
-	tmpFolder:      <folder>
-	version:        {auto|<n>.<n>.<n>}
-	depsList:       {auto|<file.so>...}
+If you want to define a keyword independently by the OS, then you can use this syntax:
+
+	<keyword>: <value>
+
+Else, if the keyword's value depends by the OS, then you can use this other one:
+
+	<keyword>:
+	  - value: <string>
+	    os-id: {posix|nt|linux|windows|...}
+	    ...
+
+The available configuration keywords:
 
 - **prjName**:        Name of the software. It is used for the filename used to remove the installed files and for the software
                       package filename
@@ -81,15 +85,6 @@ arguments overwrite the data originally defined in the configuration file. The c
 - **version**:        Project software version. If you set it to "auto" then the version will be calculated using GIT and the
                       tags you have created
 - **depsList**:       List of the dependence so-files to check or "auto" keyword to retrive the list automatically
-
-Because the configuration file uses the YAML syntax, you can define more values where the right one will be selected considering
-the specified opertating system ID (Linux, SunOS, Windows... posix, nt...). E.g.
-
-	target:    
-	  - value: <value 1>
-	    os-id: {linux|solaris|...|win32} | {posix|nt}
-	  - value: <value 2>
-	    os-id: {linux|solaris|...|win32} | {posix|nt}
 
 #### 2.2.1 Configuration file vs winstall file's arguments
 Every keywod defined in the winstall main configuration file can be overwritten by the winstall file's arguments. It allows you
