@@ -64,7 +64,7 @@ def checkForOS (targetOS):
 	return out
 
 
-def getRigthValue (yData):
+def getRightValue (yData):
 	#
 	# Description:
 	#	This function accepts a OS-ID string and a YAML definition on a OS-dependent value. The definition must respect the following syntax

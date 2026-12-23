@@ -41,7 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "subModules"))
 
 from subModules.messages      import *
-from subModules.utilities     import checkForOS
+from subModules.utilities     import checkForOS, getRightValue
 from subModules.config        import parseConfig, getDefConfValue
 
 FOLDER_CONF_YAML = "winstall_appFolder.yaml"
@@ -452,8 +452,8 @@ else:
 					#
 					# File copying procedure
 					#
-					source  = fileSection["source"]
-					target  = Path(getRightTarget(fileSection["target"]))
+					source  = getRightValue(fileSection["source"])
+					target  = Path(getRightValue(fileSection["target"]))
 					pTarget = ""
 					if (target != ""):
 						pTarget = Path(PREFIX, target.relative_to(target.anchor))

@@ -20,7 +20,7 @@
 import yaml
 import argparse
 
-from utilities  import getRigthValue
+from utilities  import getRightValue
 from errorCodes import *
 
 def _loadFromFile (yamlfile, allowedKeysInFile):
@@ -28,7 +28,7 @@ def _loadFromFile (yamlfile, allowedKeysInFile):
 	# Description:
 	#
 	# Exceptions:
-	#	(look for getRigthValue() exceptions)
+	#	(look for getRightValue() exceptions)
 	#
 	ec = ConfigError(WIN_SUCCESS)
 	out = {}
@@ -53,7 +53,7 @@ def _loadFromFile (yamlfile, allowedKeysInFile):
 		for item in config:
 			if item in allowedKeysInFile:
 				try:
-					out[item] = getRigthValue(config[item])
+					out[item] = getRightValue(config[item])
 
 				except ConfigError as ec:
 					if (is_anError(ec.code)):
@@ -103,7 +103,7 @@ def parseConfig(confile, allowedKeysInFile):
 	# Description:
 	#
 	# Exceptions:
-	#	(look for getRigthValue() exceptions)
+	#	(look for getRightValue() exceptions)
 	#
 	ec = ConfigError(WIN_SUCCESS)
 	
