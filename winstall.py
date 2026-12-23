@@ -154,18 +154,22 @@ def doit (envVarsDB, makeRule):
 	except subprocess.CalledProcessError as e:
 		ec.message = f"Command failed (exit status={e.returncode})"
 		ec.code    = WIN_ERROR_SYSTEMRESFULL
+		raise(ec) from e
 		
 	except FileNotFoundError:
-		ec.message = "Command not found"
+		ec.message = f"\"{makeRule.split()[0]}\" command not found"
 		ec.code    = WIN_ERROR_FILENOTFOUND
+		raise(ec)
 
 	except PermissionError:
 		ec.message = "Permission denied"
 		ec.code    = WIN_ERROR_PERMDENIED
+		raise(ec)
 
 	except OSError as e:
 		ec.message = f"Execution failed (errno={e.errno}): {e.strerror}"
 		ec.code    = WIN_ERROR_IOOPERFAILED
+		raise(ec)
 	
 	return ec
 	
@@ -426,7 +430,11 @@ else:
 					cmd = "build"
 
 				if (cmd in fileSection):
-					doit(confDB, fileSection[cmd])
+					try:
+						doit(confDB, fileSection[cmd])
+					except ConfigError as ec:
+						if (is_anError(ec.code)):
+							sysMessage(ec.message, ec.code)
 
 				elif (confDB["verbose"]):
 					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
