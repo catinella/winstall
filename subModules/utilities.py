@@ -21,8 +21,15 @@
 import os
 import platform
 import sys
+import pygit2
+import re
 
 from errorCodes import *
+
+#
+# Module's variables
+#
+_GITVERSION_DEF = "unknown"
 
 def checkForOS (targetOS):
 	#
@@ -125,3 +132,34 @@ def getRightValue (yData):
 		out = yData
 	
 	return out
+
+
+def getVersion():
+	repo = pygit2.Repository(".")
+	decorations = {}
+	cnt = 0
+	ver = _GITVERSION_DEF
+	
+	for refName in repo.references:
+		ref = repo.references[refName]
+		commit = ref.peel(pygit2.Commit)
+	
+		decorations.setdefault(commit.id, []).append(ref.shorthand)
+	
+	for commit in repo.walk(repo.head.target):
+		for singleStr in decorations.get(commit.id, []):
+			dField = re.sub(r"[ \t]", "", singleStr)
+			if (re.search(r"^[0-9]+\.[0-9]+\.[0-9]$", dField)):
+				if (cnt == 0):
+					ver = f"{dField}"
+				else:
+					ver = f"{dField}.dev{cnt}"
+				break
+
+		if (ver != _GITVERSION_DEF):
+			break
+
+		cnt = cnt + 1
+	
+	return(ver)
+
