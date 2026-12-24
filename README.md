@@ -50,6 +50,7 @@ following packages installed:
 - python3-yaml
 - python3-configargparse
 - python3-pyfiglet
+- python3-pygit2
 
 **[ ! ]** The previous items are Debian package names. If you are using a different OS you will probably have to read further
           information in Package Installer for Python [(PIP) documentation](https://pip.pypa.io/en/stable)
