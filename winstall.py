@@ -109,6 +109,9 @@ def checkAndCreateDir (folders, verbose, createFlag = True):
 				
 		elif (verbose):
 			print(f"\"{item}\" folder found")
+
+	if (verbose):
+		print("")
 			
 	return(ec)
 
@@ -356,6 +359,9 @@ else:
 		# TODO: pre-installation script execution
 	
 		myFile = Path(confDB["dataLogFolder"], confDB["prjName"])
+		if (_DEBUG):
+			db = confDB["dataLogFolder"]
+			print(f"Packages-DB \"{db}\" is open")
 			
 		try:
 			IF_RepoFile = open(myFile, 'w')
@@ -365,7 +371,6 @@ else:
 	
 		except OSError as e:
 			sysMessage(f"I cannot open the {myFile} file (errno={e.errno}): {e.strerror}", WIN_ERROR_IOOPERFAILED)
-				
 				
 	if (confDB["verbose"]):
 		printTitle("Collecting data step...", 2)
@@ -440,24 +445,67 @@ else:
 					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
 						
 			if (confDB["cmd"] == "install" or confDB["cmd"] == "pkg"):
-						
-				if ("target" in fileSection and "source" in fileSection):
+				if (not "install" in fileSection):
+					IF_RepoFile.close()
+					sysMessage(f"Undefined \"install\" keyword in a YAML-session of the \"{file}\" file", WIN_ERROR_MISSINGDATA)
+
+				elif ("target" in fileSection["install"] and "source" in fileSection["install"]):
 					#
 					# beforeCopy section
 					#
-					if ("beforeCopy" in fileSection and confDB["cmd"] == "install"):
+					if ("beforeCopy" in fileSection["install"] and confDB["cmd"] == "install"):
 						# TODO: bcpFatory
 						pass
 						
 					#
 					# File copying procedure
 					#
-					source  = getRightValue(fileSection["source"])
-					target  = Path(getRightValue(fileSection["target"]))
+					source  = Path(getRightValue(fileSection["install"]["source"]))
+					target  = Path(getRightValue(fileSection["install"]["target"]))
 					pTarget = ""
+					if (confDB["verbose"]):
+						print("\nFiles installing:")
+						
 					if (target != ""):
 						pTarget = Path(PREFIX, target.relative_to(target.anchor))
-						fTarget = shutil.copy2(source, pTarget)
+						for file in source.parent.glob(source.name):
+							if (confDB["verbose"]):
+								print(f"\t+ {file} ---> {target}")
+							try:
+								fTarget = shutil.copy2(file, pTarget)
+								
+								# Installed files DB updating...
+								IF_RepoFile.write(f"{fTarget}\n")
+								IF_RepoFile.flush()
+	
+							except FileNotFoundError:
+								IF_RepoFile.close()
+								sysMessage(f"The \"{file}\" does not exist or the target folder is not a valid one", WIN_ERROR_FILENOTFOUND)
+
+							except PermissionError:
+								IF_RepoFile.close()
+								sysMessage(f"Operation not permitted", WIN_ERROR_PERMDENIED)
+
+							except IsADirectoryError:
+								IF_RepoFile.close()
+								sysMessage(f"The \"{file}\" is not a valid file", WIN_ERROR_ILLEGALREQUEST)
+
+							except NotADirectoryError:
+								IF_RepoFile.close()
+								sysMessage(f"The \"{pTarget}\" is not a valid folfer", WIN_ERROR_ILLEGALDATA)
+
+							except shutil.SameFileError:
+								IF_RepoFile.close()
+								sysMessage("BUG!! You should never see this message", WIN_ERROR_INTERNAL)
+
+							except shutil.SpecialFileError:
+								IF_RepoFile.close()
+								sysMessage(f"The \"{file}\" is not a valid file", WIN_ERROR_ILLEGALREQUEST)
+
+							except OSError:
+								IF_RepoFile.close()
+								sysMessage(f"I/O failed", WIN_ERROR_IOOPERFAILED)
+
 					else:
 						sysMessage("Undefined target folder", WIN_ERROR_MISSINGDATA, True)
 							
@@ -465,9 +513,6 @@ else:
 					# Installed files list updating...
 					#
 					if (confDB["cmd"] == "install"):
-						IF_RepoFile.write(f"{fTarget}\n")
-						IF_RepoFile.flush()
-	
 						# afterCopy section
 						if ("afterCopy" in fileSection):
 							# TODO: acpFatory
@@ -482,18 +527,18 @@ else:
 			
 		# --- All sources tree has been analyzed
 		
-		if (confDB["cmd"] == "pkg"):
-			if (confDB["verbose"]):
-				printTitle("pkg construction...", 2)
+	if (confDB["cmd"] == "pkg"):
+		if (confDB["verbose"]):
+			printTitle("pkg construction...", 2)
 				
-		elif (confDB["cmd"] == "install"):
-			IF_RepoFile.close()
-			if ("postInstScript" in confDB and confDB["postInstScript"]!= ""):
-				# TODO: Post-installation script execution
-				pass
-				
-			if (confDB["verbose"]):
-				print("The \"" + confDB["prjName"] + "\" software has been correctly installed")
+	elif (confDB["cmd"] == "install"):
+		IF_RepoFile.close()
+		if ("postInstScript" in confDB and confDB["postInstScript"]!= ""):
+			# TODO: Post-installation script execution
+			pass
+			
+		if (confDB["verbose"]):
+			print("The \"" + confDB["prjName"] + "\" software has been correctly installed")
 				
 	# --- install, pkg, build, and clean options
 
