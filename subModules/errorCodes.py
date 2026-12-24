@@ -43,6 +43,7 @@ WIN_ERROR_ILLEGALREQUEST = 141
 WIN_ERROR_IOOPERFAILED   = 143
 WIN_ERROR_SYSTEMRESFULL  = 145
 WIN_ERROR_PERMDENIED     = 147
+WIN_ERROR_INTERNAL       = 149
 
 
 #-------------------------------------------------------------------------------------------------------------------------------
