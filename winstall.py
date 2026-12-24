@@ -35,6 +35,7 @@
 import os
 import sys
 import yaml
+import re
 import subprocess
 
 from pathlib import Path
@@ -47,7 +48,7 @@ from subModules.config        import parseConfig, getDefConfValue
 FOLDER_CONF_YAML = "winstall_appFolder.yaml"
 MAIN_CONF_YAML   = "winstall_conf.yaml"
 DEPS_LIST_FILE   = "depsListFile"
-_DEBUG           = True
+_DEBUG           = False
 DEF_TMPFOLDER = {
 	"nt":    r"C:\Temp\winstall_tmp",
 	"posix": r"/tmp/winstall_tmp"
@@ -91,7 +92,7 @@ def checkAndCreateDir (folders, verbose, createFlag = True):
 				try:
 					folder.mkdir(parents=True, exist_ok=True)
 					if (verbose == True):
-						print(f"\"{item}\" folder has been created")
+						print(f"\t\"{item}\" folder has been created")
 	
 				except PermissionError:
 					ec.message = f"I am nor allowed to create the {item} folder"
@@ -108,11 +109,8 @@ def checkAndCreateDir (folders, verbose, createFlag = True):
 				raise ec
 				
 		elif (verbose):
-			print(f"\"{item}\" folder found")
+			print(f"\t\"{item}\" folder found")
 
-	if (verbose):
-		print("")
-			
 	return(ec)
 
 
@@ -247,10 +245,10 @@ PREFIX = confDB["prefix"]
 #
 # Initialization
 #
-if (confDB["cmd"] == "install"):
-	if (confDB["verbose"] == True):
-		printTitle("Checking for the required directories", 2)
+if (confDB["verbose"] == True):
+	printTitle("Checking for the required directories", 2)
 	
+if (confDB["cmd"] == "install"):
 	ec = ConfigError(WIN_SUCCESS)
 	
 	try:	
@@ -264,9 +262,6 @@ elif (confDB["cmd"] == "pkg"):
 	tprefix = Path(confDB["prefix"])
 	PREFIX = Path(confDB["tmpFolder"], tprefix.relative_to(tprefix.anchor))
 
-	if (confDB["verbose"] == True):
-		printTitle("Checking for the required directories", 2)
-	
 	try:
 		checkAndCreateDir({confDB["tmpFolder"], PREFIX}, confDB["verbose"])
 	
@@ -281,7 +276,10 @@ elif (confDB["cmd"] == "uninstall"):
 	except ConfigError as ec:
 		sysMessage(ec.message, ec.code, True)
 
-		
+if (confDB["verbose"] == True):
+	print("")
+
+
 #
 # Action: uninstall
 #		
@@ -460,19 +458,40 @@ else:
 					#
 					# File copying procedure
 					#
-					source  = Path(getRightValue(fileSection["install"]["source"]))
+					source  = getRightValue(fileSection["install"]["source"])
 					target  = Path(getRightValue(fileSection["install"]["target"]))
+
+					# Checking for wild chars
+					if (re.search(r"\*|\[.+\]|\?", source)):
+						tsource = Path(source)
+						srcList = tsource.parent.glob(tsource.name)
+
+					elif (re.search(r"[^,]+,[^,]", source)):
+						srcList = source.split(",");
+
+					else:
+						srcList = {source}
+
 					pTarget = ""
 					if (confDB["verbose"]):
 						print("\nFiles installing:")
 						
 					if (target != ""):
 						pTarget = Path(PREFIX, target.relative_to(target.anchor))
-						for file in source.parent.glob(source.name):
+						try:
+							checkAndCreateDir({pTarget}, confDB["verbose"])
+
+						except ConfigError as ec:
+							if (is_anError(ec.code)):
+								IF_RepoFile.close()
+							sysMessage(ec.message, ec.code)
+						
+						for file in srcList:
+							fTarget = Path(pTarget, file)
 							if (confDB["verbose"]):
-								print(f"\t+ {file} ---> {target}")
+								print(f"\t+ {file} ---> {fTarget}")
 							try:
-								fTarget = shutil.copy2(file, pTarget)
+								fTarget = shutil.copy2(file, fTarget)
 								
 								# Installed files DB updating...
 								IF_RepoFile.write(f"{fTarget}\n")
@@ -501,6 +520,10 @@ else:
 							except shutil.SpecialFileError:
 								IF_RepoFile.close()
 								sysMessage(f"The \"{file}\" is not a valid file", WIN_ERROR_ILLEGALREQUEST)
+							
+							except FileExistsError:
+								IF_RepoFile.close()
+								sysMessage(f"The \"{file}\" already exist", WIN_ERROR_ILLEGALREQUEST)
 
 							except OSError:
 								IF_RepoFile.close()
