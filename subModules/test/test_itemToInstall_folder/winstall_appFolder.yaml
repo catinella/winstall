@@ -1,0 +1,14 @@
+message: "Application"
+build: "make all"
+clean: "make cleanall" 
+install:
+  source:
+    - value: "myapp"
+      os-id: "posix"
+    - value: "myapp.exe"
+      os-id: "windows"
+  target: "bin"
+  beforeCopy:
+  afterCopy:
+    CHMOD: "644"
+    CHOWN: ["posix=root", "nt=Administrator"]
