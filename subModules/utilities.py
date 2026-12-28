@@ -24,6 +24,7 @@ import sys
 import pygit2
 import re
 
+from pathlib    import Path
 from errorCodes import *
 
 #
@@ -134,7 +135,60 @@ def getRightValue (yData):
 	return out
 
 
+def checkAndCreateDir (folders, verbose, createFlag = True):
+	#
+	# Description:
+	#	It accepts a folders list as argument and checks for them: if some folder does not exist then it try to create it
+	#	
+	# Arguments:
+	#	folders=<list>         List of the folders you want to check
+	#	verbose={True|False}   Verbose messages enabling
+	#	[createFlag= False]    When is true, the function try to create the not found directories
+	#	
+	# Exceptions:
+	#	WIN_ERROR_FORBIDDENDATA
+	#	WIN_ERROR_IOOPERFAILED
+	#	WIN_ERROR_FILENOTFOUND
+	#	
+	ec = ConfigError(WIN_SUCCESS)
+	
+	for item in folders:
+		path = Path(item)
+		if (not path.is_dir()):
+			if (createFlag):
+				folder = Path(item)
+				try:
+					folder.mkdir(parents=True, exist_ok=True)
+					if (verbose == True):
+						print(f"\t\"{item}\" folder has been created")
+	
+				except PermissionError:
+					ec.message = f"I am nor allowed to create the {item} folder"
+					ec.code = WIN_ERROR_FORBIDDENDATA
+					raise ec
+					
+				except OSError as e:
+					ec.message = f"{item} folder creation failed (errno={e.errno}): {e.strerror}"
+					ec.code = WIN_ERROR_IOOPERFAILED
+					raise ec
+			else:
+				ec.message = f"{item} folder does not exist"
+				ec.code = WIN_ERROR_FILENOTFOUND
+				raise ec
+				
+		elif (verbose):
+			print(f"\t\"{item}\" folder found")
+
+	return(ec)
+
+
 def getVersion():
+	#
+	# Description:
+	#	This function calculates the project's source code version considering the current branch's log and tag data.
+	#	It the last commit is ahead then the last version tag, then the version will have "dev" suffix with the
+	#	number of commits from the tag
+	#	
 	repo = pygit2.Repository(".")
 	decorations = {}
 	cnt = 0
