@@ -1,4 +1,3 @@
-
 #-------------------------------------------------------------------------------------------------------------------------------
 #                                             __        __   ___           _        _ _ 
 #                                             \ \      / /  |_ _|_ __  ___| |_ __ _| | |
@@ -12,8 +11,19 @@
 # Author: Silvano Catinella <catinella@yahoo.com>
 #	
 # Description:
-#	
-#	
+#	In this major-version (2) of winstall project, the target is to provide a multi-platform tool to install a software on
+#	a system that can use vary different operating systems. For this reason, respecting the BASH version (major=1), all
+#	the installation management process complexity has grown. Then, to make the winwstall's code more readable and manageble,
+#	I have splitted the procedure management logic, to the action performer actors.
+#
+#	itemToInstall class provide objects that allow the manager to execute the features defined in the sessions in the YAML
+#	files that the manager finds inside the software to be installed.
+#
+#	The main features are:
+#		- clean
+#		- build
+#		- install
+#
 #-------------------------------------------------------------------------------------------------------------------------------
 import os
 import re
@@ -88,11 +98,8 @@ def _doit (envVarsDB, cmdDef, debug=False):
 class itemToInstall:
 	#
 	# Description:
-	#	The objects belong to this class perform the mail winstall features on one or a group of files.
+	#	The objects belong to this class perform the main winstall features on one or a group of files.
 	#	The constructor accepts the YAML session data about the files
-	#
-	# Returned value:
-	#	The number of acknowledged values
 	#
 	debugFlag_c   = False
 	verboseFlag_c = False
