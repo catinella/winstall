@@ -42,8 +42,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "subModules"))
 
 from subModules.messages      import *
-from subModules.utilities     import checkForOS, getRightValue
+from subModules.utilities     import checkForOS, getRightValue, checkAndCreateDir, getVersion
 from subModules.config        import parseConfig, getDefConfValue
+from subModules.itemToInstall import itemToInstall
 
 FOLDER_CONF_YAML = "winstall_appFolder.yaml"
 MAIN_CONF_YAML   = "winstall_conf.yaml"
@@ -67,113 +68,7 @@ DEF_PREFIX = {
 #-------------------------------------------------------------------------------------------------------------------------------
 
 
-def checkAndCreateDir (folders, verbose, createFlag = True):
-	#
-	# Description:
-	#	It accepts a folders list as argument and checks for them: if some folder does not exist then it try to create it
-	#	
-	# Arguments:
-	#	folders=<list>         List of the folders you want to check
-	#	verbose={True|False}   Verbose messages enabling
-	#	[createFlag= False]    When is true, the function try to create the not found directories
-	#	
-	# Exceptions:
-	#	WIN_ERROR_FORBIDDENDATA
-	#	WIN_ERROR_IOOPERFAILED
-	#	WIN_ERROR_FILENOTFOUND
-	#	
-	ec = ConfigError(WIN_SUCCESS)
-	
-	for item in folders:
-		path = Path(item)
-		if (not path.is_dir()):
-			if (createFlag):
-				folder = Path(item)
-				try:
-					folder.mkdir(parents=True, exist_ok=True)
-					if (verbose == True):
-						print(f"\t\"{item}\" folder has been created")
-	
-				except PermissionError:
-					ec.message = f"I am nor allowed to create the {item} folder"
-					ec.code = WIN_ERROR_FORBIDDENDATA
-					raise ec
-					
-				except OSError as e:
-					ec.message = f"{item} folder creation failed (errno={e.errno}): {e.strerror}"
-					ec.code = WIN_ERROR_IOOPERFAILED
-					raise ec
-			else:
-				ec.message = f"{item} folder does not exist"
-				ec.code = WIN_ERROR_FILENOTFOUND
-				raise ec
-				
-		elif (verbose):
-			print(f"\t\"{item}\" folder found")
 
-	return(ec)
-
-
-def doit (envVarsDB, makeRule):
-	#
-	# Description:
-	#	This function sets the argument defined environment-variables, then calls make tool with the defined rule
-	#	
-	# Arguments:
-	#	envVarsDB=<dictionary>
-	#	makeRule=<string>
-	#
-	# Exceptions:
-	#	WIN_ERROR_SYSTEMRESFULL
-	#	WIN_ERROR_FILENOTFOUND
-	#	WIN_ERROR_PERMDENIED
-	#	WIN_ERROR_IOOPERFAILED
-	#
-	myEV = os.environ.copy()
-	ec   = ConfigError(WIN_SUCCESS)
-	
-	if (_DEBUG):
-		print("\nEnvironment variables:")
-	for key in envVarsDB:
-		if (isinstance(envVarsDB[key], bool)):
-			if (envVarsDB[key]):
-				myEV[key.upper()] = "1"
-			else:
-				myEV[key.upper()] = "0"
-		else:
-			myEV[key.upper()] = envVarsDB[key]
-
-		if (_DEBUG):
-			print(f"+ {key.upper()} = {myEV[key.upper()]}")
-
-	if (_DEBUG):
-		print("")
-
-	try:
-		subprocess.run(makeRule.split(), env=myEV, check=True)
-	
-	except subprocess.CalledProcessError as e:
-		ec.message = f"Command failed (exit status={e.returncode})"
-		ec.code    = WIN_ERROR_SYSTEMRESFULL
-		raise(ec) from e
-		
-	except FileNotFoundError:
-		ec.message = f"\"{makeRule.split()[0]}\" command not found"
-		ec.code    = WIN_ERROR_FILENOTFOUND
-		raise(ec)
-
-	except PermissionError:
-		ec.message = "Permission denied"
-		ec.code    = WIN_ERROR_PERMDENIED
-		raise(ec)
-
-	except OSError as e:
-		ec.message = f"Execution failed (errno={e.errno}): {e.strerror}"
-		ec.code    = WIN_ERROR_IOOPERFAILED
-		raise(ec)
-	
-	return ec
-	
 #-------------------------------------------------------------------------------------------------------------------------------
 #                                                      M A I N 
 #-------------------------------------------------------------------------------------------------------------------------------
@@ -238,8 +133,6 @@ if (_DEBUG == True):
 	print("VERSION:        " + confDB["version"])
 	print("PREINSTSCRIPT:  " + confDB["preInstScript"])
 	print("POSTINSTSCRIPT: " + confDB["postInstScript"])
-
-PREFIX = confDB["prefix"]
 
 	
 #
@@ -347,10 +240,29 @@ if (confDB["cmd"] == "uninstall"):
 # Action: install, pkg, build, clean
 #		
 else:
-	IF_RepoFile = ""
+	#
+	# itemToInstall class configuration
+	#
+	itemToInstall.verboseFlag_c = confDB["verbose"]
+	itemToInstall.debugFlag_c = _DEBUG
 		
-	# TODO: Self calculated version number
-
+	# Self calculated version number
+	if (confDB["version"] == "auto"):
+		confDB["version"] = getVersion()
+		
+	itemToInstall.set_envVars_c({
+		"PRJNAME": confDB["prjName"],
+		"PREFIX":  confDB["prefix"],
+		"VERSION": confDB["version"]
+	})
+	
+	if (confDB["cmd"] == "pkg"):
+		a = Path(TMPFOLDER)
+		b = Path(confDB["prefix"])
+		itemToInstall.prefix_c = str(a / b.relative_to(b))
+	else:
+		itemToInstall.prefix_c = confDB["prefix"]
+	
 	if (confDB["cmd"] == "install"):
 		# TODO: check for already installed package
 	
@@ -362,14 +274,15 @@ else:
 			print(f"Packages-DB \"{db}\" is open")
 			
 		try:
-			IF_RepoFile = open(myFile, 'w')
+			itemToInstall.repoFileH_c = open(myFile, 'w')
 
 		except PermissionError:
 			sysMessage(f"I am not allowed to write the {myFile} file", WIN_ERROR_FORBIDDENDATA)
 	
 		except OSError as e:
 			sysMessage(f"I cannot open the {myFile} file (errno={e.errno}): {e.strerror}", WIN_ERROR_IOOPERFAILED)
-				
+		
+	
 	if (confDB["verbose"]):
 		printTitle("Collecting data step...", 2)
 
@@ -384,6 +297,7 @@ else:
 
 		except OSError as e:
 			sysMessage(f"I cannot change directory (errno={e.errno}): {e.strerror}", WIN_ERROR_IOOPERFAILED)
+
 
 		#
 		# Data file loading
@@ -417,136 +331,42 @@ else:
 			
 		except OSError as e:
 			sysMessage(f"Text to YAML interpretation failed (errno={e.errno}): {e.strerror}", WIN_ERROR_IOOPERFAILED)
-				
-		for fileSection in appConf:
-			# Message is an otional field
-			if ("message" in fileSection):
-				printTitle(fileSection["message"], 2)
-			
-			#
-			# Application's source code building/cleaning
-			#		
-			if (confDB["cmd"] == "build" or confDB["cmd"] == "clean" or confDB["cmd"] == "install" or confDB["cmd"] == "pkg"):
-				if (confDB["cmd"] == "clean"):
-					cmd = "clean"
-				else:
-					cmd = "build"
 
-				if (cmd in fileSection):
-					try:
-						doit(confDB, fileSection[cmd])
-					except ConfigError as ec:
-						if (is_anError(ec.code)):
-							sysMessage(ec.message, ec.code)
+
+		#
+		# Action
+		#
+		for section in appConf:
+			# Message is an otional field
+			if ("message" in section):
+				printTitle(section["message"], 2)
+
+			instObj = itemToInstall(section)
+			
+			try:
+				if (confDB["cmd"] == "clean"):
+					instObj.clean()
+				else:
+					instObj.build()
+
+			except ConfigError as ec:
+				if (is_anError(ec.code)):
+					sysMessage(ec.message, ec.code)
 
 				elif (confDB["verbose"]):
 					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
-						
+				
+			if (confDB["verbose"]):
+				print("\nFile installation procedure:")
+
 			if (confDB["cmd"] == "install" or confDB["cmd"] == "pkg"):
-				if (not "install" in fileSection):
-					IF_RepoFile.close()
-					sysMessage(f"Undefined \"install\" keyword in a YAML-session of the \"{file}\" file", WIN_ERROR_MISSINGDATA)
-
-				elif ("target" in fileSection["install"] and "source" in fileSection["install"]):
-					#
-					# beforeCopy section
-					#
-					if ("beforeCopy" in fileSection["install"] and confDB["cmd"] == "install"):
-						# TODO: bcpFatory
-						pass
-						
-					#
-					# File copying procedure
-					#
-					source  = getRightValue(fileSection["install"]["source"])
-					target  = Path(getRightValue(fileSection["install"]["target"]))
-
-					# Checking for wild chars
-					if (re.search(r"\*|\[.+\]|\?", source)):
-						tsource = Path(source)
-						srcList = tsource.parent.glob(tsource.name)
-
-					elif (re.search(r"[^,]+,[^,]", source)):
-						srcList = source.split(",");
-
-					else:
-						srcList = {source}
-
-					pTarget = ""
-					if (confDB["verbose"]):
-						print("\nFiles installing:")
-						
-					if (target != ""):
-						pTarget = Path(PREFIX, target.relative_to(target.anchor))
-						try:
-							checkAndCreateDir({pTarget}, confDB["verbose"])
-
-						except ConfigError as ec:
-							if (is_anError(ec.code)):
-								IF_RepoFile.close()
-							sysMessage(ec.message, ec.code)
-						
-						for file in srcList:
-							fTarget = Path(pTarget, file)
-							if (confDB["verbose"]):
-								print(f"\t+ {file} ---> {fTarget}")
-							try:
-								fTarget = shutil.copy2(file, fTarget)
-								
-								# Installed files DB updating...
-								IF_RepoFile.write(f"{fTarget}\n")
-								IF_RepoFile.flush()
-	
-							except FileNotFoundError:
-								IF_RepoFile.close()
-								sysMessage(f"The \"{file}\" does not exist or the target folder is not a valid one", WIN_ERROR_FILENOTFOUND)
-
-							except PermissionError:
-								IF_RepoFile.close()
-								sysMessage(f"Operation not permitted", WIN_ERROR_PERMDENIED)
-
-							except IsADirectoryError:
-								IF_RepoFile.close()
-								sysMessage(f"The \"{file}\" is not a valid file", WIN_ERROR_ILLEGALREQUEST)
-
-							except NotADirectoryError:
-								IF_RepoFile.close()
-								sysMessage(f"The \"{pTarget}\" is not a valid folfer", WIN_ERROR_ILLEGALDATA)
-
-							except shutil.SameFileError:
-								IF_RepoFile.close()
-								sysMessage("BUG!! You should never see this message", WIN_ERROR_INTERNAL)
-
-							except shutil.SpecialFileError:
-								IF_RepoFile.close()
-								sysMessage(f"The \"{file}\" is not a valid file", WIN_ERROR_ILLEGALREQUEST)
-							
-							except FileExistsError:
-								IF_RepoFile.close()
-								sysMessage(f"The \"{file}\" already exist", WIN_ERROR_ILLEGALREQUEST)
-
-							except OSError:
-								IF_RepoFile.close()
-								sysMessage(f"I/O failed", WIN_ERROR_IOOPERFAILED)
-
-					else:
-						sysMessage("Undefined target folder", WIN_ERROR_MISSINGDATA, True)
-							
-					#
-					# Installed files list updating...
-					#
-					if (confDB["cmd"] == "install"):
-						# afterCopy section
-						if ("afterCopy" in fileSection):
-							# TODO: acpFatory
-							pass
-						
-				else:
-					sysMessage(f"Required fields (source, target) missing in {file} YAML file", WIN_ERROR_MISSINGDATA)
+				try:
+					instObj.install()
 					
-				# --- files installation is completed ---
+				except ConfigError as ec:
+					if (is_anError(ec.code)):
+						sysMessage(ec.message, ec.code)
 			
-			# --- YAML sub-section terminated
 			
 		# --- All sources tree has been analyzed
 		
@@ -555,7 +375,9 @@ else:
 			printTitle("pkg construction...", 2)
 				
 	elif (confDB["cmd"] == "install"):
-		IF_RepoFile.close()
+		# Pkg's files DB closing
+		itemToInstall.repoFileH_c.close()
+		
 		if ("postInstScript" in confDB and confDB["postInstScript"]!= ""):
 			# TODO: Post-installation script execution
 			pass
