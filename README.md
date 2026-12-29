@@ -87,6 +87,7 @@ The available configuration keywords:
 - **version**:        Project software version. If you set it to "auto" then the version will be calculated using GIT and the
                       tags you have created
 - **depsList**:       List of the dependence so-files to check or "auto" keyword to retrive the list automatically
+- **excludedFolder**: The folder you don't want to be considered by winstall. Usually, the folder where winstall itself is stored.
 
 #### 2.2.1 Configuration file vs winstall file's arguments
 Every keywod defined in the winstall main configuration file can be overwritten by the winstall file's arguments. It allows you
@@ -101,22 +102,30 @@ in every folder where the files are stored. Every winstall-configuration file ha
 	- message:   <text string>
 	  build:     <commands sequence to build files>
 	  clean:     <commands sequence to remove the created files>
-	  source:    <file-to-install>
-	  target:    
-	    - value: <target-path>                             # eg. /bin
-	      os-id: {linux|solaris|...|win32} | {posix|nt}    # eg. posix
-	    - value: <target-path>                             # eg. C:/Program Files
-	      os-id: {linux|solaris|...|win32} | {posix|nt}    # eg. nt
-	    ...
-	  [custCopy: <module-name>]
-	  beforeCopy:
-	    - <module-name>: <arguments>
-	    ...
-	  afterCopy:
-	    - <module-name>: <arguments>
-	    ...
+	  install:
+ 	    source:    <file-to-install>
+	    target:    
+	      - value: <target-path>                             # eg. /bin
+	        os-id: {linux|solaris|...|win32} | {posix|nt}    # eg. posix
+	      - value: <target-path>                             # eg. C:/Program Files
+	        os-id: {linux|solaris|...|win32} | {posix|nt}    # eg. nt
+	      ...
+	    [custCopy: <module-name>]
+	    beforeCopy:
+	      - <module-name>: <arguments>
+	      ...
+	    afterCopy:
+	      - <module-name>: <arguments>
+	      ...
 
-YAML item properties:
+YAML **main-section** imem properties:
+
+- **message**:     This message will be printed when the process will read that section 
+- **build**:       The command to use to build the files you want to install
+- **clean**:       The command yo clean the source tree
+- **install**:     The sub section responsible for the effective file installation
+
+YAML **install-section** imem properties:
 
 - **source**:     The files to be installed. You can also use wildcards (eg. myProject\*.exe)
 - **target**:     The folder where the defined files will be stored. [!] To separates the folders use always the "/" char.
@@ -194,7 +203,7 @@ If you need to see a real-life using test, please consider the following project
 
 [virtualOscilloscope](https://github.com/catinella/virtualOscilloscope)
 
-[minute](https://github.com/catinella/minute)
+[wError](https://github.com/catinella/werror)
 
 ## 4.0 TODO
 [TODO](TODO.md)
