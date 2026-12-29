@@ -109,10 +109,10 @@ except OSError as e:
 #
 # itemToInstall class settings
 #
-itemToInstall.prefix_c    = tmpFolder
-itemToInstall.verboseFlag = True
-itemToInstall.repoFileH_c = fh
-itemToInstall.envVars_c   = {}
+itemToInstall.prefix_c      = tmpFolder
+itemToInstall.verboseFlag_c = True
+itemToInstall.repoFileH_c   = fh
+itemToInstall.set_envVars_c({"CC1":"gcc", "VERBOSE":1})
 
 
 # Object creation
@@ -123,6 +123,7 @@ obj = itemToInstall(yamlDoc)
 # Build action
 #
 try:
+	print("\nBinary files building step ==================")
 	obj.build()
 	input("Press RETURN to continue")
 
@@ -136,6 +137,7 @@ except ConfigError as ec:
 # Install action
 #
 try:
+	print("\nBinary files installing step  ==================")
 	obj.install()
 	fh.close()
 	input("Press RETURN to continue")
@@ -150,6 +152,7 @@ except ConfigError as ec:
 # clean action
 #
 try:
+	print("\nProduced files removing step  ==================")
 	obj.clean()
 	input("Press RETURN to continue")
 	

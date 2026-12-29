@@ -57,12 +57,11 @@ def _doit (envVarsDB, cmdDef, debug=False):
 	#
 	try:
 		cmd = getRightValue(cmdDef)
+
 	except ConfigError as ec:
 		raise(ec)
 		
-	if (debug):
-		print("\nEnvironment variables:")
-	
+
 	#
 	# External command execution
 	#
@@ -135,6 +134,9 @@ class itemToInstall:
 		else:
 			_class.envVars_c = os.environ.copy()
 			
+			if (_class.debugFlag_c):
+				print("\nEnvironment variables:")
+	
 			for key in envVarsDB:
 				if (isinstance(envVarsDB[key], bool)):
 					if (envVarsDB[key]):
