@@ -162,6 +162,12 @@ def parseConfig(confile, allowedKeysInFile):
 		help               = "List of dependences"
 	)
 
+	parser.add_argument(
+		"--excludedFolder",
+		default            = "winst",
+		help               = "Directory to exclude from the process"
+	)
+
 	#
 	# YAML configuration file loading...
 	#

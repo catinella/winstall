@@ -62,12 +62,7 @@ DEF_PREFIX = {
 	"nt":    r"C:\Program Files",
 	"posix": r"/usr/local"
 }
-
-#-------------------------------------------------------------------------------------------------------------------------------
-#                                                       F U N C T I O N S
-#-------------------------------------------------------------------------------------------------------------------------------
-
-
+DEF_EXCLUDEDFOLDER = "winstall"
 
 #-------------------------------------------------------------------------------------------------------------------------------
 #                                                      M A I N 
@@ -76,7 +71,7 @@ myPwd          = os.path.dirname(os.path.abspath(sys.argv[0]))
 callerPWD      = os.getcwd()
 CONFFILE       = callerPWD + "/" + MAIN_CONF_YAML
 err            = 0
-keysInFile     = ("prefix", "prjName", "preInstScript", "postInstScript", "depsList", "version")
+keysInFile     = ("prefix", "prjName", "preInstScript", "postInstScript", "depsList", "version", "excludedFolder")
 
 
 #
@@ -119,6 +114,10 @@ if (not "dataLogFolder" in confDB or confDB["dataLogFolder"] == ""):
 	
 	except ConfigError as ec:
 		sysMessage(ec.message, ec.code, True)
+
+if (not "excludedFolder" in confDB or confDB["excludedFolder"] == ""):
+	confDB["excludedFolder"] = DEF_EXCLUDEDFOLDER
+
 
 if (_DEBUG == True):
 	if (confDB["verbose"]):
@@ -266,8 +265,18 @@ else:
 	if (confDB["cmd"] == "install"):
 		# TODO: check for already installed package
 	
-		# TODO: pre-installation script execution
-	
+		#
+		# pre-installation script execution
+		#
+		if ("preInstScript" in confDB and confDB["preInstScript"] != ""):
+			envVarsDB = os.environ.copy()
+			try:
+				subprocess.run(confDB["preInstScript"], env=envVarsDB, check=True)
+			
+			except subprocess.CalledProcessError as ec:
+				sysMessage(f"Script execution failed: {ec.cmd} (retcode={ec.returncode})", WIN_ERROR_EXTTOOLFAILED)
+
+
 		myFile = Path(confDB["dataLogFolder"], confDB["prjName"])
 		if (_DEBUG):
 			db = confDB["dataLogFolder"]
@@ -287,6 +296,11 @@ else:
 		printTitle("Collecting data step...", 2)
 
 	for file in Path(callerPWD).rglob(FOLDER_CONF_YAML):
+
+		# Skip the excluded folder
+		if (confDB["excludedFolder"] in file.parent.parts):
+			continue
+
 		#
 		# Sub-folder entering
 		#
@@ -356,10 +370,10 @@ else:
 				elif (confDB["verbose"]):
 					sysMessage("Nothing to do", WIN_WARNING_NOTHINGTODO)
 				
-			if (confDB["verbose"]):
-				print("\nFile installation procedure:")
-
 			if (confDB["cmd"] == "install" or confDB["cmd"] == "pkg"):
+				if (confDB["verbose"]):
+					print("\nFile installation procedure:")
+
 				try:
 					instObj.install()
 					
@@ -378,10 +392,18 @@ else:
 		# Pkg's files DB closing
 		itemToInstall.repoFileH_c.close()
 		
+		#
+		# post-installation script execution
+		#
 		if ("postInstScript" in confDB and confDB["postInstScript"]!= ""):
-			# TODO: Post-installation script execution
-			pass
-			
+			envVarsDB = os.environ.copy()
+			scriptFile = Path(callerPWD, confDB["postInstScript"])
+			try:
+				subprocess.run(scriptFile, env=envVarsDB, check=True)
+
+			except subprocess.CalledProcessError as ec:
+				sysMessage(f"Script execution failed: {ec.cmd} (retcode={ec.returncode})", WIN_ERROR_EXTTOOLFAILED)
+
 		if (confDB["verbose"]):
 			print("The \"" + confDB["prjName"] + "\" software has been correctly installed")
 				
