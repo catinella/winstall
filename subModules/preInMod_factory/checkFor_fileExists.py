@@ -6,7 +6,7 @@
 #                                                \_/\_/     |___|_| |_|___/\__\__,_|_|_|
 #                                                                                       
 #	
-# Filename: fileExists.py
+# Filename: checkFor_fileExists.py
 #
 # Author: Silvano Catinella <catinella@yahoo.com>
 #	
@@ -14,3 +14,27 @@
 #	
 #	
 #-------------------------------------------------------------------------------------------------------------------------------
+import os
+import sys
+
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from errorCodes import *
+
+class checkFor_fileExists:
+	def __init__ (self, dictValue):
+		ec = ConfigError(WIN_SUCCESS)
+		if (isinstance(dictValue, dict):
+			self.filename = fqFilename
+		else:
+			ec.message = "Illegal argument for \"checkFor_fileExists\" object creation"
+			ec.code    = WIN_ERROR_ILLEGALDATA
+			raise ec
+
+	def run (self):
+		out = False
+		if (Path(self.filename).exists()):
+			out = True
+		
+		return(out)

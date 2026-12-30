@@ -6,7 +6,7 @@
 #                                                \_/\_/     |___|_| |_|___/\__\__,_|_|_|
 #                                                                                       
 #	
-# Filename: checkForOS.py
+# Filename: checkFor_OS.py
 #
 # Author: Silvano Catinella <catinella@yahoo.com>
 #	
@@ -23,7 +23,7 @@
 import os
 import sys
 
-class checkForOS :
+class checkFor_OS :
 	
 	def __init__ (self, arg) :
 		self.myconf = arg;
