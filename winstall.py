@@ -48,7 +48,6 @@ from subModules.itemToInstall import itemToInstall
 
 FOLDER_CONF_YAML = "winstall_appFolder.yaml"
 MAIN_CONF_YAML   = "winstall_conf.yaml"
-DEPS_LIST_FILE   = "depsListFile"
 _DEBUG           = False
 DEF_TMPFOLDER = {
 	"nt":    r"C:\Temp\winstall_tmp",
@@ -71,7 +70,7 @@ myPwd          = os.path.dirname(os.path.abspath(sys.argv[0]))
 callerPWD      = os.getcwd()
 CONFFILE       = callerPWD + "/" + MAIN_CONF_YAML
 err            = 0
-keysInFile     = ("prefix", "prjName", "preInstScript", "postInstScript", "depsList", "version", "excludedFolder")
+keysInFile     = ("prefix", "prjName", "preInstScript", "postInstScript", "version", "excludedFolder")
 
 
 #
@@ -262,9 +261,13 @@ else:
 	else:
 		itemToInstall.prefix_c = confDB["prefix"]
 	
+	pkgName = confDB["prjName"] + "-" +  confDB["prefix"]
+
 	if (confDB["cmd"] == "install"):
-		# TODO: check for already installed package
-	
+		if (confDB["verbose"]):
+			printTitle(f"Software to install: {pkgName}", 2)
+			print("")
+
 		#
 		# pre-installation script execution
 		#

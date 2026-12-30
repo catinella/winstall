@@ -157,12 +157,6 @@ def parseConfig(confile, allowedKeysInFile):
 	)
 
 	parser.add_argument(
-		"--depsList",
-		default            = "",
-		help               = "List of dependences"
-	)
-
-	parser.add_argument(
 		"--excludedFolder",
 		default            = "winst",
 		help               = "Directory to exclude from the process"

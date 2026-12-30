@@ -86,7 +86,6 @@ The available configuration keywords:
 - **tmpFolder**:      A temporary folder used by the winstall process to store the collected files
 - **version**:        Project software version. If you set it to "auto" then the version will be calculated using GIT and the
                       tags you have created
-- **depsList**:       List of the dependence so-files to check or "auto" keyword to retrive the list automatically
 - **excludedFolder**: The folder you don't want to be considered by winstall. Usually, the folder where winstall itself is stored.
 
 #### 2.2.1 Configuration file vs winstall file's arguments
