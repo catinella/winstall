@@ -43,6 +43,8 @@ fileNotFound = [
 	}
 ]
 
+out = 0
+
 try:
 	obj1 = checkFor_fileExists(fileExists)
 	obj2 = checkFor_fileExists(fileNotFound)
@@ -57,8 +59,8 @@ try:
 	else:
 		print("Positive test: OK!")
 
-	sys.exit(0)
-
 except:
 	print("ERROR! I cannot create the objects to be tested");
-	sys.exit(129)
+	out = 129
+
+sys.exit(out)
