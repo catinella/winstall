@@ -18,15 +18,16 @@ import os
 import sys
 
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from errorCodes import *
+from utilities  import getRightValue
 
 class checkFor_fileExists:
 	def __init__ (self, dictValue):
 		ec = ConfigError(WIN_SUCCESS)
-		if (isinstance(dictValue, dict):
-			self.filename = fqFilename
+		if (isinstance(dictValue, list)):
+			self.filename = getRightValue(dictValue)
 		else:
 			ec.message = "Illegal argument for \"checkFor_fileExists\" object creation"
 			ec.code    = WIN_ERROR_ILLEGALDATA

@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/usr/bin/python3
 #-------------------------------------------------------------------------------------------------------------------------------
 #                                             __        __   ___           _        _ _ 
 #                                             \ \      / /  |_ _|_ __  ___| |_ __ _| | |
@@ -15,23 +15,34 @@
 #	
 #	
 #-------------------------------------------------------------------------------------------------------------------------------
+import sys
 import os
 
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from checkFor_fileExists import checkFor_fileExists
 
-fileExists = {
-	"nt":    r"C:\ProgramData\xxxx",
-	"posix": r"/etc/passwd"
-}
+fileExists = [
+	{
+		"value": r"C:\ProgramData\xxxx",
+		"os-id": r"nt"
+	}, {
+		"value": r"/etc/passwd",
+		"os-id": r"posix"
+	}
+]
 	
-fileNotFound = {
-	"nt":    r"C:\ProgramData_______xxxx",
-	"posix": r"/etc___________"
-}
-	
+fileNotFound = [
+	{
+		"value": r"C:\ProgramData_______xxxx",
+		"os-id": "nt"
+	}, {
+		"value": r"/etc___________",
+		"os-id": "posix",
+	}
+]
+
 try:
 	obj1 = checkFor_fileExists(fileExists)
 	obj2 = checkFor_fileExists(fileNotFound)
@@ -46,7 +57,8 @@ try:
 	else:
 		print("Positive test: OK!")
 
-	os.exit(0)
+	sys.exit(0)
 
 except:
-	os.exit(129)
+	print("ERROR! I cannot create the objects to be tested");
+	sys.exit(129)
